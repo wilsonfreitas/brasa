@@ -1105,6 +1105,15 @@ class TestExecutionPlan:
 class TestCheckDownloadTemplateStaleness:
     """Verify _check_download_template_staleness with mocked CacheManager."""
 
+    @pytest.fixture(autouse=True)
+    def _no_replaced_rows(self):
+        # The mocked cursor serves only the (id, processed_files) query.
+        with patch(
+            "brasa.engine.dependency_graph._get_stale_extra_key_ids",
+            return_value=set(),
+        ):
+            yield
+
     def _make_graph(self):
         """Build a simple graph with one download template."""
         src = _make_download_template("dl-src")
@@ -1134,7 +1143,7 @@ class TestCheckDownloadTemplateStaleness:
 
         mock_conn = MagicMock()
         mock_cursor = MagicMock()
-        mock_cursor.fetchall.return_value = [("{}",)]
+        mock_cursor.fetchall.return_value = [("r1", "{}")]
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.__enter__ = MagicMock(return_value=mock_conn)
         mock_conn.__exit__ = MagicMock(return_value=False)
@@ -1152,7 +1161,7 @@ class TestCheckDownloadTemplateStaleness:
 
         mock_conn = MagicMock()
         mock_cursor = MagicMock()
-        mock_cursor.fetchall.return_value = [("",)]
+        mock_cursor.fetchall.return_value = [("r1", "")]
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.__enter__ = MagicMock(return_value=mock_conn)
         mock_conn.__exit__ = MagicMock(return_value=False)
@@ -1173,7 +1182,7 @@ class TestCheckDownloadTemplateStaleness:
 
         mock_conn = MagicMock()
         mock_cursor = MagicMock()
-        mock_cursor.fetchall.return_value = [(processed,)]
+        mock_cursor.fetchall.return_value = [("r1", processed)]
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.__enter__ = MagicMock(return_value=mock_conn)
         mock_conn.__exit__ = MagicMock(return_value=False)
@@ -1195,7 +1204,7 @@ class TestCheckDownloadTemplateStaleness:
         mock_conn = MagicMock()
         mock_cursor = MagicMock()
         # First row is processed, second is not
-        mock_cursor.fetchall.return_value = [(processed,), ("{}",)]
+        mock_cursor.fetchall.return_value = [("r1", processed), ("r2", "{}")]
         mock_conn.cursor.return_value = mock_cursor
         mock_conn.__enter__ = MagicMock(return_value=mock_conn)
         mock_conn.__exit__ = MagicMock(return_value=False)

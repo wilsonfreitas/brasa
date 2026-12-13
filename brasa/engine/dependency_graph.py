@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from .api import _get_stale_extra_key_ids
 from .cache import CacheManager
 from .template import (
     MarketDataTemplate,
@@ -652,6 +653,9 @@ class TemplateDependencyGraph:
         * ``"stale"`` — at least one row has empty processed_files.
         * ``"ok"`` — all rows have non-empty processed_files.
 
+        Rows replaced by a newer snapshot of the same download args (see
+        ``_get_stale_extra_key_ids``) are not counted, as in ``brasa process``.
+
         Args:
             template_id: A download template id.
 
@@ -668,7 +672,7 @@ class TemplateDependencyGraph:
         with closing(cache.meta_db_connection) as conn, conn:
             c = conn.cursor()
             c.execute(
-                "SELECT processed_files FROM cache_metadata WHERE template = ?",
+                "SELECT id, processed_files FROM cache_metadata WHERE template = ?",
                 (template_id,),
             )
             rows = c.fetchall()
@@ -676,8 +680,11 @@ class TemplateDependencyGraph:
         if not rows:
             return ("never-run", "no downloads found")
 
+        replaced = _get_stale_extra_key_ids(template_id, cache)
         unprocessed = 0
-        for (processed_files_json,) in rows:
+        for row_id, processed_files_json in rows:
+            if row_id in replaced:
+                continue
             if not processed_files_json:
                 unprocessed += 1
                 continue

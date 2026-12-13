@@ -29,6 +29,9 @@
 
 ### Fixed
 
+- `brasa run-all` and `brasa map` no longer report a download as unprocessed
+  when a newer daily snapshot with the same arguments replaced it, matching
+  `brasa process` (WIL-260).
 - `brasa <listing> | head` no longer ends with a `BrokenPipeError` traceback:
   the CLI stops quietly when the reader closes the pipe (WIL-211).
 - `get_industry_sectors()` and `get_symbols("equity")`, `get_symbols("equity", sector=...)`
