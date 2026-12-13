@@ -46,7 +46,7 @@ Brasa supports **four distinct template types** based on their purpose and outpu
 
 **Key distinction:** Templates using `fields:` produce **one dataset**. Templates using `datasets:` produce **multiple datasets** with independent schemas.
 
-**Acquisition alternative:** Anywhere `downloader:` appears above, an `importer:` block can be used instead — same field shape (`path`, `function`, `format`, `args`, `extra-key`, `validator`), but reads a local file instead of fetching over HTTP. The two are mutually exclusive within one template. See [Importing Local Files](#importing-local-files-importer).
+**Acquisition alternative:** Anywhere `downloader:` appears above, an `importer:` block can be used instead — same field shape (`path`, `function`, `format`, `args`, `extra-key`, `validator`, `retry_validator`), but reads a local file instead of fetching over HTTP. The two are mutually exclusive within one template. See [Importing Local Files](#importing-local-files-importer).
 
 ### Validation Rules by Type
 
@@ -866,7 +866,7 @@ fields:
   # ...
 ```
 
-`importer:` parses into the **same internal object** as `downloader:` (a `MarketDataDownloader`), so it supports the same keys: `path` (the local analog of `url`), `function` (defaults to `brasa.downloaders.local_file_import` when omitted), `format`, `args`, `extra-key`, `validator`. A template may declare `downloader:` **or** `importer:`, never both.
+`importer:` parses into the **same internal object** as `downloader:` (a `MarketDataDownloader`), so it supports the same keys: `path` (the local analog of `url`), `function` (defaults to `brasa.downloaders.local_file_import` when omitted), `format`, `args`, `extra-key`, `validator`, `retry_validator`. A template may declare `downloader:` **or** `importer:`, never both.
 
 ### Path pattern syntax
 
@@ -1124,6 +1124,36 @@ Templates can declare a retry policy under `downloader` to handle transient netw
 | `retry_backoff` | `float` | `1.0` | Multiplier applied after each failed retry (`delay = delay * retry_backoff`). Must be ≥ 1.0. |
 | `retry_on_status_codes` | `list[int]` | `[408, 425, 429, 500, 502, 503, 504]` | HTTP status codes considered transient. |
 | `retry_on_download_exception` | `bool` | `true` | Retry on `DownloadException` when no explicit HTTP status is extractable. |
+
+### Validators: `validator` vs `retry_validator`
+
+Both keys name a function (dotted path) that takes the path of each downloaded
+file, after unzip, and raises an exception when the file is bad. They differ
+only in what happens next:
+
+| Key | Default | Failure becomes | Next run |
+|-----|---------|-----------------|----------|
+| `validator` | `brasa.downloaders.validate_empty_file` | `I` (INVALID) | skipped until `--force` — the source is wrong for good |
+| `retry_validator` | none | `C` (CORRUPTED) | downloaded again — the file was not ready yet |
+
+`retry_validator` runs first, so a file that fails both checks ends as `C`.
+Setting it does not replace the default `validator`.
+
+```yaml
+downloader:
+  function: brasa.downloaders.b3_pregao_download
+  format: zip
+  retry_validator: brasa.downloaders.validate_zip_members
+```
+
+`brasa.downloaders.validate_zip_members` fails when a file looks like a zip
+(it starts with `PK\x03\x04` or its name ends in `.zip`) but is not a valid
+one — for example a B3 inner zip published before it was complete.
+
+`C` is not retried inside the same run (RTRY-003). For `refdate: ~` templates,
+`--update` starts 10 business days before the last downloaded refdate, so a
+`C` day is downloaded again even when a later day already passed; days already
+downloaded in that window are skipped without a request.
 
 ### Deterministic Retry Rules
 

@@ -4,6 +4,9 @@
 
 ### Changed
 
+- `--update` for templates with `refdate: ~` now starts 10 business days before
+  the last downloaded refdate, so a CORRUPTED day is retried even when a later
+  day was downloaded fine; days already downloaded are skipped (WIL-261).
 - brasa now requires **bizdays ≥ 2.0.0**; upgrading brasa-core upgrades
   bizdays too. bizdays 2.0.0 returns NumPy values; brasa converts them back, so
   query results, written parquet and download arguments do not change. The
@@ -13,6 +16,13 @@
 
 ### Added
 
+- `retry_validator:` downloader key: a check whose failure marks the download
+  CORRUPTED (`C`), so the next run downloads it again, instead of INVALID
+  (`I`, skipped until `--force`) like `validator:`. It runs before `validator:`
+  and does not replace the default `validate_empty_file` (WIL-261).
+- `brasa.downloaders.validate_zip_members`: a `retry_validator:` check that fails
+  when a file looks like a zip but is not a valid one, such as a B3 inner zip
+  published before it was complete (WIL-261).
 - `brasa.downloaders.validate_bcb_currency_file`: a download validator that marks a
   PTAX bulletin file invalid when a bulletin has no `dataHoraCotacao` (a provisional
   quote the BCB replaces later), so the download is fetched again later (WIL-125).
