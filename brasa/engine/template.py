@@ -353,6 +353,11 @@ class MarketDataDownloader:
             "validator", "brasa.downloaders.validate_empty_file"
         )
         self.validate_function = load_function_by_name(validator)
+        # Failures of this check end as CORRUPTED (retried on the next run).
+        retry_validator: str | None = downloader.get("retry_validator")
+        self.retry_validate_function = (
+            load_function_by_name(retry_validator) if retry_validator else None
+        )
         self._extra_key = downloader.get("extra-key")
         if self._extra_key == "date":
             self.extra_key = datetime.now().isoformat()[:10]
@@ -546,6 +551,11 @@ class MarketDataDownloader:
     def validate(self, fname: str) -> None:
         """Validate a downloaded file."""
         return self.validate_function(fname)
+
+    def retry_validate(self, fname: str) -> None:
+        """Run the ``retry_validator:`` check on a downloaded file, if declared."""
+        if self.retry_validate_function is not None:
+            self.retry_validate_function(fname)
 
 
 class MarketDataTemplate:

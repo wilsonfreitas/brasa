@@ -18,6 +18,7 @@ from brasa.util import (
 
 from .cache import CacheManager, CacheMetadata
 from .exceptions import (
+    CorruptedContentException,
     DownloadException,
     DuplicatedFolderException,
     InvalidContentException,
@@ -83,9 +84,17 @@ def _validate_downloaded_files(
         man: Cache manager instance.
 
     Raises:
-        InvalidContentException: If validation fails.
+        CorruptedContentException: If the ``retry_validator:`` check fails
+            (the request is downloaded again on the next run).
+        InvalidContentException: If the ``validator:`` check fails.
     """
     for fname in files:
+        try:
+            template.downloader.retry_validate(man.cache_path(fname))
+        except Exception as e:
+            raise CorruptedContentException(
+                f"Downloaded content is corrupted for {fname}: {e!s}"
+            ) from e
         try:
             template.downloader.validate(man.cache_path(fname))
         except Exception as e:

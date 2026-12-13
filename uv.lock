@@ -52,7 +52,7 @@ wheels = [
 
 [[package]]
 name = "brasa-core"
-version = "0.5.1.dev0"
+version = "0.5.1.dev1"
 source = { editable = "." }
 dependencies = [
     { name = "bizdays" },

@@ -14,6 +14,7 @@ from .helpers import (
     validate_bcb_currency_file,
     validate_empty_file,
     validate_json_empty_file,
+    validate_zip_members,
 )
 
 __all__ = [
@@ -34,4 +35,5 @@ __all__ = [
     "validate_bcb_currency_file",
     "validate_empty_file",
     "validate_json_empty_file",
+    "validate_zip_members",
 ]

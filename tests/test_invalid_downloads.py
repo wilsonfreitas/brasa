@@ -248,3 +248,21 @@ def test_no_data_download_yields_no_data_result(temp_cache):
     assert result.status_code == "N"
     assert result.status_name == "NO_DATA"
     assert result.is_success is False
+
+
+def test_should_download_retries_corrupted():
+    """A CORRUPTED trial (no meta row, no passed trial) is downloaded again."""
+    mock_cache = MagicMock()
+    meta = CacheMetadata("test-template")
+    meta.download_args = {"test": "arg"}
+
+    mock_cache.has_meta.return_value = False
+    mock_cache.get_last_download_status.return_value = {
+        "code": "C",
+        "name": "CORRUPTED",
+        "reason": "inner zip IN261126.zip is broken",
+        "http_status": None,
+    }
+    mock_cache.has_successful_trial.return_value = False
+
+    assert _should_download(mock_cache, meta, force=False) is True
