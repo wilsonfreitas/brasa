@@ -14,7 +14,9 @@ from datetime import date, datetime, timedelta
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from brasa.util import DateRange, DownloadArgs
+from bizdays import Calendar
+
+from brasa.util import DateRange, DownloadArgs, _pydt
 
 if TYPE_CHECKING:
     from .template import MarketDataTemplate
@@ -23,6 +25,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_OVERLAP_DAYS = 90
 DEFAULT_LOOKBACK_DAYS = 30
+# --update restarts this many business days before the last refdate, so a
+# CORRUPTED day (no meta row) older than the last good day is retried.
+DEFAULT_RETRY_LOOKBACK_BDAYS = 10
 
 
 class UpdateStrategy(Enum):
@@ -162,7 +167,8 @@ def _resolve_incremental_date(
 ) -> ResolvedStrategy:
     """Resolve INCREMENTAL_DATE strategy.
 
-    Last cached date + 1 business day to yesterday.
+    Last cached date minus 10 business days (so CORRUPTED days are retried)
+    to yesterday. Days already downloaded in that window are skipped.
     """
     last_date = _get_last_downloaded_date(template_name)
 
@@ -170,8 +176,10 @@ def _resolve_incremental_date(
         # Parse explicit since date
         since_obj = datetime.strptime(since, "%Y-%m-%d").date()
     elif last_date:
-        # Use last_date + 1 business day
-        since_obj = last_date
+        cal = (
+            Calendar() if calendar in (None, "actual") else Calendar.load(name=calendar)
+        )
+        since_obj = _pydt(cal.offset(last_date, -DEFAULT_RETRY_LOOKBACK_BDAYS)).date()
     else:
         # 30-day fallback
         since_obj = (datetime.now() - timedelta(days=DEFAULT_LOOKBACK_DAYS)).date()

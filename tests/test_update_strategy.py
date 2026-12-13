@@ -7,7 +7,7 @@ Tests cover:
 - Cache queries (Python-side deserialization)
 """
 
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import Mock, patch
 
 import pytest
@@ -225,6 +225,37 @@ class TestResolveUpdateIntegration:
 
         assert result.strategy == UpdateStrategy.INCREMENTAL_DATE
         assert "refdate" in result.kwargs
+        assert result.kwargs["refdate"].start == datetime(2026, 4, 1)
+
+    @patch("brasa.engine.template.retrieve_template")
+    @patch("brasa.engine.update_strategy._get_last_downloaded_date")
+    @patch("brasa.engine.update_strategy.detect_strategy")
+    def test_resolve_incremental_date_looks_back_10_bizdays(
+        self, mock_detect, mock_last_date, mock_retrieve
+    ):
+        """The window starts 10 B3 business days back (2026-11-20 is a holiday)."""
+        mock_retrieve.return_value = Mock()
+        mock_detect.return_value = UpdateStrategy.INCREMENTAL_DATE
+        mock_last_date.return_value = date(2026, 11, 27)
+
+        result = resolve_update("test-template", calendar="B3")
+
+        assert result.kwargs["refdate"].start == datetime(2026, 11, 12)
+
+    @patch("brasa.engine.template.retrieve_template")
+    @patch("brasa.engine.update_strategy._get_last_downloaded_date")
+    @patch("brasa.engine.update_strategy.detect_strategy")
+    def test_resolve_incremental_date_look_back_actual_calendar(
+        self, mock_detect, mock_last_date, mock_retrieve
+    ):
+        """On the actual calendar, the look-back counts every day."""
+        mock_retrieve.return_value = Mock()
+        mock_detect.return_value = UpdateStrategy.INCREMENTAL_DATE
+        mock_last_date.return_value = date(2026, 11, 27)
+
+        result = resolve_update("test-template", calendar="actual")
+
+        assert result.kwargs["refdate"].start == datetime(2026, 11, 17)
 
     @patch("brasa.engine.template.retrieve_template")
     @patch("brasa.engine.update_strategy._get_last_downloaded_end_date")
