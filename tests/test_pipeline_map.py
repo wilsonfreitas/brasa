@@ -19,7 +19,12 @@ from tests.test_dependency_graph import (
 _ROW_COUNTER = itertools.count()
 
 
-def _insert_meta_row(template_id: str, processed: bool) -> None:
+def _insert_meta_row(
+    template_id: str,
+    processed: bool,
+    download_args: str = "{}",
+    extra_key: str = "",
+) -> None:
     """Insert a synthetic cache_metadata row for tests."""
     cache = CacheManager()
     processed_files = json.dumps({"f.parquet": "abc"}) if processed else "{}"
@@ -33,8 +38,8 @@ def _insert_meta_row(template_id: str, processed: bool) -> None:
             "(id, download_checksum, timestamp, response, download_args, "
             " template, downloaded_files, processed_files, extra_key, "
             " processing_errors) "
-            "VALUES (?, ?, '2026-01-01T00:00:00', '{}', '{}', ?, '[]', ?, '', '')",
-            (row_id, checksum, template_id, processed_files),
+            "VALUES (?, ?, '2026-01-01T00:00:00', '{}', ?, ?, '[]', ?, ?, '')",
+            (row_id, checksum, download_args, template_id, processed_files, extra_key),
         )
 
 
@@ -76,6 +81,45 @@ class TestGetDownloadStatus:
         graph = _build_graph_from_templates([tmpl])
         with pytest.raises(KeyError):
             graph.get_download_status("missing")
+
+    def _status(self, template_id, rows):
+        graph = _build_graph_from_templates([_make_download_template(template_id)])
+        for args, day, processed in rows:
+            _insert_meta_row(template_id, processed, download_args=args, extra_key=day)
+        return graph.get_download_status(template_id)
+
+    def test_replaced_unprocessed_snapshot_is_ignored(self):
+        fii = '{"typeFund": "FII"}'
+        rows = [(fii, "2026-12-01", False), (fii, "2026-12-03", True)]
+        assert self._status("snap1", rows) == ("ok", "")
+
+    def test_newest_unprocessed_snapshot_is_stale(self):
+        fii = '{"typeFund": "FII"}'
+        rows = [(fii, "2026-12-01", True), (fii, "2026-12-03", False)]
+        assert self._status("snap2", rows) == ("stale", "1 unprocessed entry")
+
+    def test_replaced_rule_is_per_args_group(self):
+        fii, etf = '{"typeFund": "FII"}', '{"typeFund": "ETF"}'
+        rows = [
+            (fii, "2026-12-01", False),
+            (fii, "2026-12-09", True),
+            (etf, "2026-12-05", False),
+            (etf, "2026-12-11", True),
+        ]
+        assert self._status("snap3", rows) == ("ok", "")
+
+    def test_rows_without_extra_key_are_not_filtered(self):
+        rows = [("{}", "", False), ("{}", "", False)]
+        assert self._status("snap4", rows) == ("stale", "2 unprocessed entries")
+
+    def test_only_replaced_rows_unprocessed_is_ok_not_never_run(self):
+        fii = '{"typeFund": "FII"}'
+        rows = [
+            (fii, "2026-11-20", False),
+            (fii, "2026-11-27", False),
+            (fii, "2026-12-03", True),
+        ]
+        assert self._status("snap5", rows) == ("ok", "")
 
 
 def _tmp_path_db(cache, dataset_id):
