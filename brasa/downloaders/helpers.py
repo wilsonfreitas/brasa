@@ -1,6 +1,7 @@
 import io
 import json
 import logging
+import zipfile
 from datetime import date, datetime
 from pathlib import Path
 from typing import IO
@@ -18,7 +19,11 @@ from brasa.downloaders.downloaders import (
     SimpleDownloader,
 )
 from brasa.engine import MarketDataDownloader
-from brasa.engine.exceptions import DownloadException, InvalidContentException
+from brasa.engine.exceptions import (
+    CorruptedContentException,
+    DownloadException,
+    InvalidContentException,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +89,30 @@ def validate_empty_file(fname: str) -> None:
         size = fp.tell()
     if size == 0:
         raise InvalidContentException("Downloaded file is empty")
+
+
+_ZIP_SIGNATURE = b"PK\x03\x04"
+
+
+def validate_zip_members(fname: str) -> None:
+    """Fail when a file looks like a zip but is not a valid one.
+
+    Meant for ``retry_validator:``: B3 sometimes serves an outer zip whose
+    inner zip is not complete yet, and a later download gets a good file.
+
+    Args:
+        fname: Path of a file left after unzipping the download.
+
+    Raises:
+        CorruptedContentException: The file starts with the zip signature or
+            its name ends in ``.zip``, but it is not a valid zip.
+    """
+    path = Path(fname)
+    with path.open("rb") as fp:
+        head = fp.read(4)
+    looks_like_zip = head == _ZIP_SIGNATURE or path.suffix.lower() == ".zip"
+    if looks_like_zip and not zipfile.is_zipfile(path):
+        raise CorruptedContentException(f"inner zip {path.name} is broken")
 
 
 def validate_json_empty_file(fname: str) -> None:
