@@ -213,3 +213,30 @@ class TestReportJsonContainsStatusFields:
         assert r["extra_info"]["download_status_code"] == "C"
         assert data["summary"]["corrupted"] == 1
         Path(filepath).unlink()
+
+
+class TestReportJsonSuccessAndSummary:
+    """WIL-270: single-template JSON has success and summary.no_data."""
+
+    def _save(self, statuses, tmp_path):
+        report = TaskReport("download", "test-template", Verbosity.QUIET)
+        report.start(total=len(statuses))
+        for status in statuses:
+            report.add_result(_make_result(status, "x", status.name))
+        report.finish()
+        out = tmp_path / "r.json"
+        report.save_report(out, format="json")
+        return json.loads(out.read_text())
+
+    def test_success_true_when_no_failure(self, tmp_path):
+        data = self._save([TaskStatus.PASSED, TaskStatus.INVALID], tmp_path)
+        assert data["success"] is True
+
+    def test_success_false_on_failed(self, tmp_path):
+        data = self._save([TaskStatus.PASSED, TaskStatus.FAILED], tmp_path)
+        assert data["success"] is False
+
+    def test_summary_counts_no_data(self, tmp_path):
+        data = self._save([TaskStatus.NO_DATA, TaskStatus.PASSED], tmp_path)
+        assert data["summary"]["no_data"] == 1
+        assert data["summary"]["total"] == 2

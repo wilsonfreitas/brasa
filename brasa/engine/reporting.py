@@ -246,6 +246,32 @@ class ProgressDisplay:
             self.console.print(f" ({elapsed:.1f}s)")
 
 
+def status_counts(results: list[TaskResult]) -> dict[str, int]:
+    """Count results per status, in the shape used by JSON report summaries.
+
+    Args:
+        results: Task results to count.
+
+    Returns:
+        Mapping of summary key to count.
+    """
+    counts = Counter(r.status for r in results)
+    return {
+        "total": len(results),
+        "passed": counts[TaskStatus.PASSED],
+        "failed": counts[TaskStatus.FAILED],
+        "errors": counts[TaskStatus.ERROR],
+        "skipped": counts[TaskStatus.SKIPPED],
+        "duplicated": counts[TaskStatus.DUPLICATED],
+        "invalid": counts[TaskStatus.INVALID],
+        "corrupted": counts[TaskStatus.CORRUPTED],
+        "no_data": counts[TaskStatus.NO_DATA],
+        "warnings": sum(
+            1 for r in results if r.status == TaskStatus.WARNING or r.warnings
+        ),
+    }
+
+
 class TaskReport:
     """Collects task results and generates reports.
 
@@ -552,28 +578,14 @@ class TaskReport:
         if self._start_time and self._end_time:
             elapsed = (self._end_time - self._start_time).total_seconds()
 
-        counts = Counter(r.status for r in self.results)
         report = {
             "template_name": self.template_name,
             "operation": self.operation,
             "start_time": self._start_time.isoformat() if self._start_time else None,
             "end_time": self._end_time.isoformat() if self._end_time else None,
             "elapsed_seconds": elapsed,
-            "summary": {
-                "total": len(self.results),
-                "passed": counts[TaskStatus.PASSED],
-                "failed": counts[TaskStatus.FAILED],
-                "errors": counts[TaskStatus.ERROR],
-                "skipped": counts[TaskStatus.SKIPPED],
-                "duplicated": counts[TaskStatus.DUPLICATED],
-                "invalid": counts[TaskStatus.INVALID],
-                "corrupted": counts[TaskStatus.CORRUPTED],
-                "warnings": sum(
-                    1
-                    for r in self.results
-                    if r.status == TaskStatus.WARNING or r.warnings
-                ),
-            },
+            "success": self.success,
+            "summary": status_counts(self.results),
             "results": [r.to_dict() for r in self.results],
         }
 
