@@ -28,7 +28,7 @@ from typing import Any
 
 import yaml
 
-from .reporting import TaskReport, TaskStatus, Verbosity
+from .reporting import TaskReport, TaskStatus, Verbosity, status_counts
 from .template import list_templates, retrieve_template
 
 logger = logging.getLogger(__name__)
@@ -305,10 +305,30 @@ class DownloadPlanReport:
         """
         filepath = Path(filepath)
         if format == "json":
+            all_reports = {**self.task_reports, **self.implicit_task_reports}
+            failed_templates = []
+            for template, report in all_reports.items():
+                first = next(
+                    (
+                        r
+                        for r in report.results
+                        if r.status in (TaskStatus.ERROR, TaskStatus.FAILED)
+                    ),
+                    None,
+                )
+                if first is not None:
+                    failed_templates.append(
+                        {"template": template, "error": first.error_message}
+                    )
+            results = [r for report in all_reports.values() for r in report.results]
             data = {
                 "plan_name": self.plan_name,
                 "total_duration": self.total_duration,
                 "success": self.success,
+                "summary": {
+                    **status_counts(results),
+                    "failed_templates": failed_templates,
+                },
                 "tasks": [
                     {
                         "template": template,
