@@ -94,7 +94,7 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.0.0" },
     { name = "platformdirs", specifier = ">=4.0.0" },
     { name = "pyarrow", specifier = ">=19.0.0" },
-    { name = "python-bcb", specifier = ">=0.4.1" },
+    { name = "python-bcb", specifier = ">=0.5.1" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "regexparser", specifier = ">=0.1.0" },
     { name = "requests", specifier = ">=2.28.0" },
@@ -1226,7 +1226,7 @@ wheels = [
 
 [[package]]
 name = "python-bcb"
-version = "0.4.1"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -1234,9 +1234,9 @@ dependencies = [
     { name = "pandas" },
     { name = "tenacity" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a6/38/ba1da27b483fd2b5dadef8567b17a8f53d65ce4c4421c7fc84a414b37f09/python_bcb-0.4.1.tar.gz", hash = "sha256:ca95995bb324e67a5e5f5a8157577f714de0be23ad273662f3ba5f7e95403b54", size = 1637804, upload-time = "2026-10-23T11:16:41.437Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ce/03/9b6561fd4b0f4e1b1d2e43591ee2e9fd425753015e9304a570d4691987de/python_bcb-0.5.1.tar.gz", hash = "sha256:ead801dd06effc15093b767592c3b8ca45af501001763391cf8d6f0c7e999732", size = 1593934, upload-time = "2026-12-17T09:19:01.936Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f1/67/a88d74f9eea30d74afce4614930156f6f3c7e2f1fccd54a3b2472ac72ec0/python_bcb-0.4.1-py3-none-any.whl", hash = "sha256:5e5ce0a9aa328395934d8484ecf8d256ed44660b4ac5638f17be2c73bbb0a4a6", size = 35882, upload-time = "2026-10-23T11:16:39.454Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/13/c766d2e46115418600003a3fdade23842981aaf8465eaa9e77e27f2ea015/python_bcb-0.5.1-py3-none-any.whl", hash = "sha256:172603084c860958d96f7ce463c7eb387468da284713f8c1083b0632e781cb2b", size = 38072, upload-time = "2026-12-17T09:18:59.787Z" },
 ]
 
 [[package]]
