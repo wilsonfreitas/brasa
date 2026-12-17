@@ -29,6 +29,9 @@
 
 ### Fixed
 
+- brasa now requires **python-bcb ≥ 0.5.1**. Since 2026-12-14 older versions
+  fail on every BCB OData API, so `bcb-currency` (PTAX) downloads failed with
+  `Name or service not known` (WIL-269).
 - `brasa run-all` and `brasa map` no longer report a download as unprocessed
   when a newer daily snapshot with the same arguments replaced it, matching
   `brasa process` (WIL-260).
