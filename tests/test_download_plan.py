@@ -572,6 +572,40 @@ class TestDownloadPlanReportSave:
         assert "tasks" in data
         assert data["tasks"][0]["template"] == "tmpl-a"
 
+    def test_save_json_has_summary(self, tmp_path):
+        report = self._make_report()
+        report.task_reports["tmpl-b"] = _make_task_report(
+            "tmpl-b", [TaskStatus.PASSED, TaskStatus.INVALID]
+        )
+        out = tmp_path / "report.json"
+        report.save_report(out, format="json")
+        data = json.loads(out.read_text())
+        assert data["success"] is True
+        assert data["summary"]["total"] == 3
+        assert data["summary"]["passed"] == 2
+        assert data["summary"]["invalid"] == 1
+        assert data["summary"]["failed_templates"] == []
+
+    def test_save_json_lists_failed_templates(self, tmp_path):
+        report = self._make_report()
+        failing = _make_task_report("tmpl-f", [TaskStatus.PASSED, TaskStatus.FAILED])
+        failing.results[1].error_message = "Name or service not known"
+        report.task_reports["tmpl-f"] = failing
+        report.implicit_task_reports["dep"] = _make_task_report(
+            "dep", [TaskStatus.ERROR]
+        )
+        out = tmp_path / "report.json"
+        report.save_report(out, format="json")
+        data = json.loads(out.read_text())
+        assert data["success"] is False
+        assert data["summary"]["failed"] == 1
+        assert data["summary"]["errors"] == 1
+        assert data["summary"]["total"] == 4
+        assert data["summary"]["failed_templates"] == [
+            {"template": "tmpl-f", "error": "Name or service not known"},
+            {"template": "dep", "error": None},
+        ]
+
     def test_save_txt(self, tmp_path):
         report = self._make_report()
         out = tmp_path / "report.txt"

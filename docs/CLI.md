@@ -123,6 +123,11 @@ brasa download <template> [<template> ...] [options]
 | `-q / --quiet` | Only show summary if there are errors |
 | `--report FILE` | Save download report to file (.json or .txt) |
 
+**Exit code:** `1` if any task (including a plan's automatic dependencies) ends
+`failed` or `error`; `0` otherwise. `invalid`, `corrupted`, `no_data`,
+`duplicated` and `skipped` do not change it. With `--report FILE.json`, read
+`success` and `summary` (plan reports also list `summary.failed_templates`).
+
 #### The `--arg` DSL
 
 The `--arg` flag accepts `KEY=VALUE` pairs where the value is parsed through a type-aware DSL:

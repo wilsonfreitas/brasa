@@ -4,6 +4,11 @@
 
 ### Changed
 
+- `brasa download` (plan and template paths) now exits with **1** when any
+  task fails or errors, like `process`, `run` and `run-all`. `invalid`,
+  `corrupted`, `no_data`, `duplicated` and `skipped` still exit with 0. Scripts
+  that run `brasa download` under `set -e` will now stop on a failed task
+  (WIL-270).
 - `--update` for templates with `refdate: ~` now starts 10 business days before
   the last downloaded refdate, so a CORRUPTED day is retried even when a later
   day was downloaded fine; days already downloaded are skipped (WIL-261).
@@ -16,6 +21,10 @@
 
 ### Added
 
+- Download JSON reports have the same top-level fields: the plan report gains
+  `summary` (counts per status plus `failed_templates`, each with its first
+  error message), and the single-template report gains `success`. Both
+  summaries now also count `no_data` (WIL-270).
 - `retry_validator:` downloader key: a check whose failure marks the download
   CORRUPTED (`C`), so the next run downloads it again, instead of INVALID
   (`I`, skipped until `--force`) like `validator:`. It runs before `validator:`
@@ -29,6 +38,9 @@
 
 ### Fixed
 
+- brasa now requires **python-bcb ≥ 0.5.1**. Since 2026-12-14 older versions
+  fail on every BCB OData API, so `bcb-currency` (PTAX) downloads failed with
+  `Name or service not known` (WIL-269).
 - `brasa run-all` and `brasa map` no longer report a download as unprocessed
   when a newer daily snapshot with the same arguments replaced it, matching
   `brasa process` (WIL-260).

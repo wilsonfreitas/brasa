@@ -1179,7 +1179,7 @@ def _run_command(args) -> None:  # noqa: PLR0912, PLR0915
                 sys.exit(1)
             refdate_override = download_kwargs.pop("refdate", None)
             try:
-                execute_download_plan(
+                plan_report = execute_download_plan(
                     plan,
                     refdate_override=refdate_override,
                     force_override=args.force,
@@ -1192,6 +1192,8 @@ def _run_command(args) -> None:  # noqa: PLR0912, PLR0915
                 )
             except ValueError as exc:
                 print(f"Error: {exc}", file=sys.stderr)
+                sys.exit(1)
+            if not plan_report.success:
                 sys.exit(1)
         else:
             # Direct-template path.
@@ -1208,7 +1210,7 @@ def _run_command(args) -> None:  # noqa: PLR0912, PLR0915
                     "S(skipped) D(duplicated) I(invalid) C(corrupted) N(no-data) "
                     "r(retry)"
                 )
-            for template in templates:
+            reports = [
                 download_marketdata(
                     template,
                     force=args.force,
@@ -1219,6 +1221,10 @@ def _run_command(args) -> None:  # noqa: PLR0912, PLR0915
                     **({"since": since} if since else {}),
                     **download_kwargs,
                 )
+                for template in templates
+            ]
+            if not all(r.success for r in reports):
+                sys.exit(1)
     elif args.command == "import":
         verbosity = get_verbosity(args)
         report_file = getattr(args, "report", None)
